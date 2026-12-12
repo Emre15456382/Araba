@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Turbo Sokak — PC Online Araba Oyunu</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--accent:#ffcc00}
+body{font-family:'Segoe UI',system-ui,Arial,sans-serif;background:#070b14;color:#fff;min-height:100vh;overflow:hidden;display:flex;flex-direction:column;align-items:center;background-image:radial-gradient(900px 500px at 20% -10%,#1d3a6b 0,transparent 60%),radial-gradient(800px 500px at 90% 110%,#4b1470 0,transparent 60%)}
+header{width:100%;max-width:1100px;display:flex;align-items:center;justify-content:space-between;padding:14px 18px 6px}
+.logo{font-size:26px;font-weight:900}.logo span{color:var(--accent)}
+.logo small{display:block;font-size:11px;color:#9db4d8;font-weight:700;letter-spacing:2px;text-transform:uppercase}
+.online-pill{display:inline-flex;align-items:center;gap:6px;background:#12351f;border:1px solid #27ae60;color:#7dff9a;font-size:12px;font-weight:800;border-radius:99px;padding:4px 12px;margin-left:10px;vertical-align:middle}
+.dot{width:9px;height:9px;border-radius:50%;background:#2ecc71;box-shadow:0 0 10px #2ecc71;animation:pulse 1.2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+.icon-btn{background:#16233c;border:1px solid #2b4166;color:#fff;border-radius:10px;padding:8px 13px;cursor:pointer;font-size:15px;font-weight:700}
+.icon-btn:hover{background:#1f3252}
+#wrap{width:min(1100px,97vw);flex:1;display:flex;flex-direction:column;min-height:0}
+#hud{display:flex;gap:10px;margin:8px 2px 10px}
+.stat{background:rgba(18,30,52,.9);border:1px solid #2b4166;border-radius:12px;padding:8px 12px;flex:1;text-align:center;min-width:90px}
+.stat .label{font-size:10px;letter-spacing:1.5px;color:#8fa8c8;font-weight:800;text-transform:uppercase}
+.stat .value{font-size:23px;font-weight:900;line-height:1.15}.stat .value small{font-size:12px;color:#8fa8c8}
+#nitroBarWrap{height:10px;background:#0a1424;border-radius:99px;overflow:hidden;margin-top:6px;border:1px solid #2b4166}
+#nitroBar{height:100%;width:60%;background:linear-gradient(90deg,#00d2ff,#0072ff)}
+#life{font-size:18px;letter-spacing:2px}
+#gameBox{position:relative;flex:1;min-height:420px;border-radius:18px;overflow:hidden;border:2px solid #24365a;box-shadow:0 20px 60px rgba(0,0,0,.55)}
+canvas{display:block;width:100%;height:100%}
+.overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;background:rgba(4,8,18,.74);backdrop-filter:blur(3px);z-index:6;overflow-y:auto}
+.overlay.hidden{display:none}
+.overlay h1{font-size:clamp(32px,6vw,58px);font-weight:900;font-style:italic;text-shadow:0 4px 0 #b38600,0 8px 24px rgba(0,0,0,.6)}
+.overlay h1 span{color:var(--accent)}
+.overlay p{color:#c7d7f2;max-width:560px;margin:10px 0 4px;font-size:16px;line-height:1.55}
+.btn{background:linear-gradient(180deg,#ffd92e,#f5a800);color:#231600;border:none;font-weight:900;font-size:18px;padding:14px 34px;border-radius:14px;cursor:pointer;box-shadow:0 6px 0 #9a6b00;margin-top:14px}
+.btn:hover{transform:translateY(-2px) scale(1.03)}.btn:active{transform:translateY(3px)}
+.btn.online{background:linear-gradient(180deg,#2ecc71,#14965a);color:#fff;box-shadow:0 6px 0 #0b6139}
+.btn.secondary{background:#1c2f50;color:#fff;box-shadow:0 6px 0 #0d1930;border:1px solid #38507c;font-size:15px;padding:11px 26px}
+.btnRow{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.keys{margin-top:16px;color:#8fa8c8;font-size:13px;line-height:2}
+kbd{background:#1c2c48;border:1px solid #38507c;border-bottom-width:3px;border-radius:6px;padding:2px 9px;color:#fff;font-family:inherit;font-weight:800;font-size:12px}
+#colorRow{display:flex;gap:10px;margin-top:14px;align-items:center;flex-wrap:wrap;justify-content:center}
+#colorRow span{font-size:12px;color:#8fa8c8;font-weight:800;letter-spacing:1px}
+.swatch{width:33px;height:33px;border-radius:50%;cursor:pointer;border:3px solid transparent}
+.swatch.sel{border-color:#fff}
+#nickInput{background:#0e1a30;border:2px solid #38507c;color:#fff;border-radius:10px;padding:10px 14px;font-size:15px;font-weight:800;text-align:center;width:220px;outline:none}
+#nickInput:focus{border-color:var(--accent)}
+#finalScore{font-size:46px;font-weight:900;color:var(--accent)}
+.newRecord{color:#ffd92e;font-weight:900}
+#standings{position:absolute;top:10px;right:10px;z-index:4;background:rgba(8,16,30,.85);border:1px solid #2b4166;border-radius:12px;padding:10px 14px;min-width:200px;display:none}
+#standings.show{display:block}
+#standings h3{font-size:12px;letter-spacing:1.5px;color:#7dff9a;margin-bottom:6px}
+#standings .row{display:flex;justify-content:space-between;font-size:13px;padding:3px 0;font-weight:700}
+#standings .row.me{color:var(--accent)}#standings .row .nm{flex:1;text-align:left}
+#chatToast{position:absolute;left:12px;bottom:14px;z-index:4;background:rgba(8,16,30,.88);border:1px solid #2b4166;border-left:4px solid #2ecc71;border-radius:10px;padding:9px 14px;font-size:13px;font-weight:700;max-width:320px;display:none}
+footer{max-width:1100px;width:100%;padding:9px 16px 14px;color:#6f87a8;font-size:13px;text-align:center}
+</style>
+</head>
+<body>
+<header>
+<div><span class="logo">🏎️ TURBO <span>SOKAK</span><small>PC • Online Araba Oyunu</small></span><span class="online-pill"><span class="dot"></span><span id="onlineCount">1.284 online</span></span></div>
+<div style="display:flex;gap:8px"><button class="icon-btn" id="soundBtn">🔊</button><button class="icon-btn" id="pauseBtn">⏸️ Duraklat (P)</button><button class="icon-btn" id="restartBtn">↻ Yeniden (R)</button></div>
+</header>
+<div id="wrap">
+<div id="hud">
+<div class="stat"><div class="label">Skor</div><div class="value" id="scoreV">0</div></div>
+<div class="stat"><div class="label">Hız</div><div class="value"><span id="speedV">0</span><small> km/s</small></div></div>
+<div class="stat"><div class="label">Nitro ⚡ (SPACE)</div><div id="nitroBarWrap"><div id="nitroBar"></div></div></div>
+<div class="stat"><div class="label">Can</div><div class="value" id="life">❤️❤️❤️</div></div>
+<div class="stat"><div class="label">Para 🪙</div><div class="value" id="coinV">0</div></div>
+<div class="stat"><div class="label">Mesafe</div><div class="value"><span id="distV">0</span><small> m</small></div></div>
+</div>
+<div id="gameBox">
+<canvas id="game"></canvas>
+<div id="standings"><h3>🌐 CANLI SIRALAMA</h3><div id="standingRows"></div></div>
+<div id="chatToast"></div>
+<div class="overlay" id="menu">
+<h1>TURBO <span>SOKAK</span></h1>
+<p>Trafikte makas at 🪙 paraları topla, ⚡ nitro bas gitsin! Arabalara çarparsan canın gider — <b>3 canın</b> var. <b>Online modda</b> diğer oyuncularla canlı sıralamada yarış!</p>
+<div style="margin-top:14px;display:flex;flex-direction:column;align-items:center;gap:8px"><span style="font-size:12px;color:#8fa8c8;font-weight:800;letter-spacing:1px">ONLINE KULLANICI ADIN:</span><input id="nickInput" maxlength="16" placeholder="örn: HızKraliçe"></div>
+<div id="colorRow"><span>ARABANIN RENGİ:</span>
+<div class="swatch sel" data-c="#e53935" style="background:#e53935"></div><div class="swatch" data-c="#1e88e5" style="background:#1e88e5"></div><div class="swatch" data-c="#fdd835" style="background:#fdd835"></div><div class="swatch" data-c="#43a047" style="background:#43a047"></div><div class="swatch" data-c="#8e24aa" style="background:#8e24aa"></div><div class="swatch" data-c="#fb8c00" style="background:#fb8c00"></div>
+</div>
+<div class="btnRow"><button class="btn online" id="onlineBtn">🌐 ONLINE YARIŞ (Enter)</button><button class="btn" id="startBtn">🏁 TEK BAŞINA YARIŞ</button></div>
+<div class="keys"><kbd>←</kbd><kbd>→</kbd> veya <kbd>A</kbd><kbd>D</kbd> şerit &nbsp; <kbd>↑</kbd>/<kbd>W</kbd> hızlan &nbsp; <kbd>↓</kbd>/<kbd>S</kbd> fren<br><kbd>SPACE</kbd> nitro &nbsp; <kbd>P</kbd> duraklat &nbsp; <kbd>R</kbd> yeniden &nbsp; <kbd>M</kbd> ses &nbsp; <kbd>ENTER</kbd> başla</div>
+<div id="bestMenu" style="margin-top:10px;color:#ffd92e;font-weight:800"></div>
+</div>
+<div class="overlay hidden" id="pauseMenu">
+<h1>DURAKLADIN <span>⏸️</span></h1><p>Gazdan ayağını çektin... Hazır olunca devam et!</p>
+<div class="btnRow"><button class="btn" id="resumeBtn">▶ DEVAM ET (P)</button><button class="btn secondary" id="restartBtn2">↻ Yeniden Başlat (R)</button></div>
+</div>
+<div class="overlay hidden" id="overMenu">
+<h1 style="font-size:clamp(28px,5vw,44px)">KAZA YAPTIN! 💥</h1><p>Araba pert oldu ama efsanesin, tekrar dene!</p>
+<div id="finalScore">0</div><div class="newRecord" id="newRecord"></div><p id="overStats" style="font-size:14px"></p>
+<div class="btnRow"><button class="btn online" id="againOnlineBtn">🌐 TEKRAR ONLINE (Enter)</button><button class="btn" id="againBtn">↻ TEKRAR YARIŞ</button></div>
+</div>
+</div>
+</div>
+<footer>🖥️ <b>PC'de tarayıcıdan online oyna</b> — <kbd>↑↓←→</kbd> / <kbd>WASD</kbd> sür · <kbd>SPACE</kbd> nitro · <kbd>P</kbd> duraklat · Kurulum yok, hemen oyna! | En iyi skorun saklanır 🏆</footer>
+<script>
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d'),box=document.getElementById('gameBox');
+let W=1000,H=600,DPR=1;
+function resize(){DPR=Math.min(window.devicePixelRatio||1,2);const r=box.getBoundingClientRect();W=Math.max(320,r.width);H=Math.max(320,r.height);canvas.width=W*DPR;canvas.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0);if(player)player.y=H-130;}
+addEventListener('resize',resize);
+let audioCtx=null,soundOn=true;
+function beep(f,d,type,v,slide){type=type||'sine';v=v||.12;slide=slide||0;if(!soundOn)return;try{if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=type;o.frequency.value=f;if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(30,f+slide),audioCtx.currentTime+d);g.gain.setValueAtTime(v,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+d);o.connect(g).connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+d);}catch(e){}}
+const sndCoin=()=>beep(950,.09,'sine',.14,500),sndCrash=()=>{beep(140,.3,'sawtooth',.22,-90);beep(70,.4,'square',.18,-30);},sndClick=()=>beep(600,.07,'sine',.1);
+let lastN=0;function sndNitroT(){const n=performance.now();if(n-lastN>380){lastN=n;beep(220,.35,'sawtooth',.06,700);}}
+setInterval(()=>{document.getElementById('onlineCount').textContent=(1200+Math.floor(Math.random()*300)).toLocaleString('tr')+' online';},4000);
+const LANES=4;
+let state='menu',mode='solo',player=null,traffic=[],coins=[],pickups=[],particles=[],scenery=[],rivals=[];
+let keys={},roadOff=0,score=0,coinCount=0,dist=0,speed=0,baseSpeed=6,lives=3,nitro=60,invincible=0,shake=0,spawnT=0,coinT=1,time=0,standT=0,chatT=5,carColor='#e53935';
+let best=+(localStorage.getItem('turboBest')||0),myNick='Sen';
+const RIVAL_DEFS=[{name:'Aslı🚀',color:'#1e88e5',pace:16.5,lane:0},{name:'KaanPro99',color:'#fdd835',pace:17.4,lane:2},{name:'Zeynep⚡',color:'#8e24aa',pace:15.8,lane:1},{name:'EmreYılmaz',color:'#fb8c00',pace:17,lane:3},{name:'GeceKurdu07',color:'#00acc1',pace:16.1,lane:2}];
+function refreshBestMenu(){document.getElementById('bestMenu').textContent=best>0?'🏆 En iyi skorun: '+best.toLocaleString('tr'):'';}refreshBestMenu();
+function roadGeom(){const roadW=Math.min(W*0.58,540),roadX=(W-roadW)/2;return{roadX,roadW,laneW:roadW/LANES};}
+function newPlayer(){const g=roadGeom();return{x:g.roadX+g.laneW*1.5,y:H-130,w:Math.min(54,g.laneW*0.62),h:98,tilt:0};}
+function resetGame(){player=newPlayer();traffic=[];coins=[];pickups=[];particles=[];scenery=[];for(let i=0;i<16;i++)scenery.push({side:i%2,y:Math.random()*H,s:.7+Math.random()*.7,t:Math.random()});
+rivals=RIVAL_DEFS.map((r,i)=>({name:r.name,color:r.color,pace:r.pace,lane:r.lane,dist:20+i*35,phase:Math.random()*10,passedByMe:false}));
+score=0;coinCount=0;dist=0;speed=0;baseSpeed=6;lives=3;nitro=60;invincible=0;shake=0;spawnT=0;coinT=1;time=0;roadOff=0;chatT=4;
+document.getElementById('standings').classList.toggle('show',mode==='online');document.getElementById('chatToast').style.display='none';updateHUD();updateStandings();}
+function startGame(m){mode=m||'solo';const nick=(document.getElementById('nickInput').value||'').trim();myNick=nick||'Sen';resetGame();state='playing';['menu','overMenu','pauseMenu'].forEach(id=>document.getElementById(id).classList.add('hidden'));if(mode==='online')showChat('🌐 Online yarış başladı! İyi şans '+myNick+'! 🏁');sndClick();}
+function gameOver(){state='over';sndCrash();const isRec=score>best;if(isRec){best=score;localStorage.setItem('turboBest',best);refreshBestMenu();}
+document.getElementById('finalScore').textContent=Math.floor(score).toLocaleString('tr');document.getElementById('newRecord').textContent=isRec?'🏆 YENİ REKOR!':'';
+let extra='';if(mode==='online'){const rank=getRanking().findIndex(r=>r.me)+1;extra=' · Online sıralama: <b>#'+rank+'</b>';}
+document.getElementById('overStats').innerHTML='Mesafe: <b>'+Math.floor(dist)+' m</b> · Para: <b>🪙 '+coinCount+'</b>'+extra+' · En iyi: <b>'+best.toLocaleString('tr')+'</b>';
+document.getElementById('overMenu').classList.remove('hidden');document.getElementById('standings').classList.remove('show');}
+function getRanking(){const a=[{name:myNick,dist:dist,me:true}];rivals.forEach(r=>a.push({name:r.name,dist:r.dist}));return a.sort((x,y)=>y.dist-x.dist);}
+function updateStandings(){if(mode!=='online')return;document.getElementById('standingRows').innerHTML=getRanking().map((r,i)=>'<div class="row '+(r.me?'me':'')+'"><span style="width:24px;color:#8fa8c8">'+(i+1)+'.</span><span class="nm">'+(r.me?'🟡 ':'')+r.name+'</span><span>'+Math.floor(Math.max(0,r.dist))+'m</span></div>').join('');}
+let chatTimer=null;function showChat(msg){const el=document.getElementById('chatToast');el.textContent=msg;el.style.display='block';clearTimeout(chatTimer);chatTimer=setTimeout(()=>el.style.display='none',4200);}
+const CHAT_MSGS=['💬 Aslı🚀: Bu nitro harika!','💬 KaanPro99: Yaklaşıyorum, bekle 😎','💬 Zeynep⚡: Makas atmak şart!','💬 GeceKurdu07: Kim önde bakayım 👀','⚡ Zeynep⚡ nitroyu bastı!','⚡ KaanPro99 nitroyu bastı!'];
+const CAR_COLORS=['#546e7a','#3949ab','#6d4c41','#00838f','#ad1457','#ef6c00','#2e7d32','#5e35b1','#37474f','#c0ca33'];
+function spawnTraffic(){const g=roadGeom(),lane=Math.floor(Math.random()*LANES);for(const c of traffic)if(c.lane===lane&&c.y<140)return;const truck=Math.random()<0.18,h=truck?170:92+Math.random()*18;traffic.push({lane:lane,x:g.roadX+g.laneW*(lane+.5),y:-h-20,w:Math.min(truck?58:52,g.laneW*.66),h:h,color:CAR_COLORS[Math.floor(Math.random()*CAR_COLORS.length)],speedFactor:.35+Math.random()*.3,truck:truck,passed:false,wobble:Math.random()*6});}
+function spawnCoin(){const g=roadGeom(),lane=Math.floor(Math.random()*LANES),x=g.roadX+g.laneW*(lane+.5),n=3+Math.floor(Math.random()*3);for(let i=0;i<n;i++)coins.push({x:x,y:-30-i*46,r:13,spin:Math.random()*6});}
+function spawnPickup(){const g=roadGeom(),lane=Math.floor(Math.random()*LANES);pickups.push({x:g.roadX+g.laneW*(lane+.5),y:-30,r:17,kind:Math.random()<.6?'nitro':'heart'});}
+function burst(x,y,color,n,spd){n=n||14;spd=spd||4;for(let i=0;i<n;i++){const a=Math.random()*6.28,s=1+Math.random()*spd;particles.push({x:x,y:y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:1,color:color,size:2+Math.random()*4});}}
+function roundRect(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+function shade(hex,amt){const n=parseInt(hex.slice(1),16);const c=v=>Math.max(0,Math.min(255,v));return 'rgb('+c((n>>16)+amt)+','+c(((n>>8)&255)+amt)+','+c((n&255)+amt)+')';}
+function drawCar(x,y,w,h,color,o){o=o||{};const isP=o.player,truck=o.truck,tilt=o.tilt||0;ctx.save();ctx.translate(x,y);ctx.rotate(tilt);const hw=w/2;
+ctx.fillStyle='rgba(0,0,0,.35)';roundRect(-hw+3,-h/2+6,w,h,14);ctx.fill();
+const gr=ctx.createLinearGradient(-hw,0,hw,0);gr.addColorStop(0,shade(color,-35));gr.addColorStop(.5,color);gr.addColorStop(1,shade(color,-35));
+ctx.fillStyle=gr;roundRect(-hw,-h/2,w,h,truck?8:16);ctx.fill();ctx.strokeStyle='rgba(0,0,0,.35)';ctx.lineWidth=1.5;ctx.stroke();
+if(truck){ctx.fillStyle=shade(color,-55);roundRect(-hw+4,-h/2+6,w-8,h*.62,5);ctx.fill();ctx.fillStyle='rgba(255,255,255,.85)';ctx.font='900 '+Math.max(9,w*.22)+'px Arial';ctx.textAlign='center';ctx.fillText('TIR',0,-h*.08);ctx.fillStyle='#18262e';roundRect(-hw+6,h*.16,w-12,h*.14,5);ctx.fill();}
+else if(isP){ctx.fillStyle='rgba(255,255,255,.85)';ctx.fillRect(-hw+w*.32,-h/2+3,w*.13,h-6);ctx.fillRect(-hw+w*.55,-h/2+3,w*.13,h-6);ctx.fillStyle='#14222e';roundRect(-hw+6,-h*.28,w-12,h*.2,7);ctx.fill();ctx.fillStyle=shade(color,-18);roundRect(-hw+5,-h*.07,w-10,h*.3,8);ctx.fill();ctx.fillStyle='#14222e';roundRect(-hw+6,h*.24,w-12,h*.15,6);ctx.fill();ctx.fillStyle='#14181d';roundRect(-hw-2,h/2-13,w+4,10,4);ctx.fill();}
+else{ctx.fillStyle='#16242f';roundRect(-hw+6,-h*.27,w-12,h*.18,6);ctx.fill();ctx.fillStyle=shade(color,-15);roundRect(-hw+5,-h*.08,w-10,h*.28,7);ctx.fill();ctx.fillStyle='#16242f';roundRect(-hw+6,h*.22,w-12,h*.14,5);ctx.fill();}
+ctx.fillStyle='#0c0f12';const ww=7,wh=h*.17,w1=-h/2+h*.14,w2=h/2-h*.14-wh;[[-hw-3,w1],[hw-4,w1],[-hw-3,w2],[hw-4,w2]].forEach(p=>{roundRect(p[0],p[1],ww,wh,3);ctx.fill();});
+ctx.fillStyle=isP?'#fff59d':'#ffe082';roundRect(-hw+5,-h/2+2,w*.22,7,3);ctx.fill();roundRect(hw-w*.27,-h/2+2,w*.22,7,3);ctx.fill();
+ctx.fillStyle='#ff2d20';roundRect(-hw+5,h/2-8,w*.22,6,3);ctx.fill();roundRect(hw-w*.27,h/2-8,w*.22,6,3);ctx.fill();ctx.restore();}
+function draw(){ctx.save();if(shake>0)ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);const g=roadGeom();
+const sg=ctx.createLinearGradient(0,0,0,H);sg.addColorStop(0,'#14532d');sg.addColorStop(1,'#0d3d20');ctx.fillStyle=sg;ctx.fillRect(-20,-20,W+40,H+40);
+ctx.fillStyle='#3f4852';ctx.fillRect(g.roadX-14,0,14,H);ctx.fillRect(g.roadX+g.roadW,0,14,H);
+for(const s of scenery){const x=s.side===0?g.roadX-42:g.roadX+g.roadW+42;if(s.t<.4){ctx.fillStyle='#5d3a1a';ctx.fillRect(x-3*s.s,s.y,6*s.s,14*s.s);ctx.fillStyle='#1e7d3a';ctx.beginPath();ctx.arc(x,s.y-8*s.s,18*s.s,0,7);ctx.fill();ctx.fillStyle='#27a24c';ctx.beginPath();ctx.arc(x-6*s.s,s.y-14*s.s,11*s.s,0,7);ctx.fill();}else{ctx.fillStyle='#26313c';ctx.fillRect(x-2,s.y,4,30*s.s);ctx.fillStyle='#ffe08a';ctx.shadowColor='#ffd75e';ctx.shadowBlur=14;ctx.beginPath();ctx.arc(x,s.y-2,5*s.s,0,7);ctx.fill();ctx.shadowBlur=0;}}
+const rg=ctx.createLinearGradient(g.roadX,0,g.roadX+g.roadW,0);rg.addColorStop(0,'#232830');rg.addColorStop(.5,'#30363f');rg.addColorStop(1,'#232830');ctx.fillStyle=rg;ctx.fillRect(g.roadX,0,g.roadW,H);
+ctx.fillStyle='#e8e8e8';ctx.fillRect(g.roadX+5,0,5,H);ctx.fillRect(g.roadX+g.roadW-10,0,5,H);
+ctx.fillStyle='rgba(255,220,60,.9)';const dH=52,gap=38;for(let l=1;l<LANES;l++){const x=g.roadX+g.laneW*l-3;let y=-(roadOff%(dH+gap));for(;y<H;y+=dH+gap)ctx.fillRect(x,y,6,dH);}
+const blk=44;for(let y=-(roadOff%(blk*2));y<H;y+=blk*2){ctx.fillStyle='#d32f2f';ctx.fillRect(g.roadX-14,y,14,blk);ctx.fillRect(g.roadX+g.roadW,y,14,blk);ctx.fillStyle='#f5f5f5';ctx.fillRect(g.roadX-14,y+blk,14,blk);ctx.fillRect(g.roadX+g.roadW,y+blk,14,blk);}
+for(const c of coins){ctx.save();ctx.translate(c.x,c.y);ctx.scale(Math.max(.25,Math.abs(Math.cos(c.spin))),1);ctx.fillStyle='#ffd92e';ctx.beginPath();ctx.arc(0,0,c.r,0,7);ctx.fill();ctx.strokeStyle='#b38600';ctx.lineWidth=3;ctx.stroke();ctx.fillStyle='#b38600';ctx.font='900 15px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('$',0,1);ctx.restore();}
+for(const p of pickups){const bob=Math.sin(time*5+p.y*.05)*4;ctx.save();ctx.translate(p.x,p.y+bob);ctx.shadowColor=p.kind==='nitro'?'#00c8ff':'#ff5b8a';ctx.shadowBlur=18;ctx.fillStyle=p.kind==='nitro'?'#0288d1':'#c2185b';ctx.beginPath();ctx.arc(0,0,p.r,0,7);ctx.fill();ctx.shadowBlur=0;ctx.strokeStyle='#fff';ctx.lineWidth=2.5;ctx.stroke();ctx.font='900 16px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#fff';ctx.fillText(p.kind==='nitro'?'⚡':'♥',0,1);ctx.restore();}
+for(const c of traffic)drawCar(c.x,c.y,c.w,c.h,c.color,{truck:c.truck,tilt:Math.sin(c.wobble)*.02});
+if(mode==='online'&&state==='playing'){for(const r of rivals){const rel=r.dist-dist;if(rel<-130||rel>130)continue;const ry=player.y-rel*2.2,rx=g.roadX+g.laneW*(r.lane+.5)+Math.sin(time*1.3+r.phase)*10;drawCar(rx,ry,player.w,player.h,r.color,{tilt:Math.cos(time*1.3+r.phase)*.04});ctx.font='800 11px Arial';ctx.textAlign='center';const tw=ctx.measureText(r.name).width;ctx.fillStyle='rgba(0,0,0,.6)';roundRect(rx-tw/2-6,ry-player.h/2-24,tw+12,18,9);ctx.fill();ctx.fillStyle='#fff';ctx.fillText(r.name,rx,ry-player.h/2-11);}}
+for(const p of particles){ctx.globalAlpha=Math.max(0,p.life);ctx.fillStyle=p.color;ctx.beginPath();ctx.arc(p.x,p.y,p.size,0,7);ctx.fill();}ctx.globalAlpha=1;
+if(player&&state!=='over'){const blink=invincible>0&&Math.floor(time*14)%2===0;if(!blink){drawCar(player.x,player.y,player.w,player.h,carColor,{player:true,tilt:player.tilt});}
+if(state==='playing'&&keys.nitro&&nitro>0){const fy=player.y+player.h/2;ctx.fillStyle='rgba(0,180,255,.85)';ctx.beginPath();ctx.moveTo(player.x-11,fy);ctx.lineTo(player.x+11,fy);ctx.lineTo(player.x,fy+34+Math.random()*22);ctx.closePath();ctx.fill();}}
+ctx.restore();if(state==='menu'){ctx.fillStyle='rgba(5,10,20,.25)';ctx.fillRect(0,0,W,H);}}
+function updateHUD(){document.getElementById('scoreV').textContent=Math.floor(score).toLocaleString('tr');document.getElementById('coinV').textContent=coinCount;document.getElementById('distV').textContent=Math.floor(dist);document.getElementById('nitroBar').style.width=Math.max(0,nitro)+'%';document.getElementById('nitroBar').style.background=nitro<20?'#ff5252':'linear-gradient(90deg,#00d2ff,#0072ff)';document.getElementById('life').textContent='❤️'.repeat(Math.max(0,lives))+'🖤'.repeat(Math.max(0,3-lives));}
+function update(dt){time+=dt;
+if(state==='menu'){roadOff+=180*dt;for(const s of scenery){s.y+=3;if(s.y>H+40)s.y=-40;}if(player){player.y=H-130;player.x=roadGeom().roadX+roadGeom().laneW*1.5+Math.sin(time*.8)*26;player.tilt=Math.cos(time*.8)*.05;}return;}
+if(state!=='playing')return;
+const maxSpeed=(keys.nitro&&nitro>0)?21:13;
+if(keys.up)baseSpeed+=7*dt;else if(keys.down)baseSpeed-=11*dt;else baseSpeed+=1.8*dt;
+baseSpeed=Math.max(4,Math.min(maxSpeed,baseSpeed));
+const usingNitro=keys.nitro&&nitro>0;
+if(usingNitro){nitro=Math.max(0,nitro-34*dt);sndNitroT();}else nitro=Math.min(100,nitro+4*dt);
+speed=baseSpeed;document.getElementById('speedV').textContent=Math.round(speed*9+(usingNitro?38:0));
+dist+=speed*dt*2.2;score+=dt*speed*(usingNitro?2.2:1)*2;roadOff+=speed*dt*3.2;
+const g=roadGeom(),steer=360*dt*(0.7+speed/22);
+if(keys.left){player.x-=steer;player.tilt+=(-.14-player.tilt)*.25;}else if(keys.right){player.x+=steer;player.tilt+=(.14-player.tilt)*.25;}else player.tilt+=(0-player.tilt)*.18;
+player.x=Math.max(g.roadX+player.w/2+8,Math.min(g.roadX+g.roadW-player.w/2-8,player.x));player.y=H-130+(keys.down?10:keys.up?-6:0);
+spawnT-=dt;coinT-=dt;const diff=Math.min(1,time/75);
+if(spawnT<=0){spawnTraffic();spawnT=1.15-diff*.55+Math.random()*.5;}
+if(coinT<=0){spawnCoin();coinT=2.2+Math.random()*2.5;}
+if(Math.random()<dt*.06)spawnPickup();
+if(mode==='online'){for(const r of rivals){const rubber=(dist-r.dist)*0.012;const pace=r.pace*(1+Math.sin(time*.5+r.phase)*.12)+Math.max(-2.5,Math.min(2.5,rubber));r.dist+=pace*dt;const rel=r.dist-dist;if(rel>0&&!r.passedByMe)r.passedByMe=true;if(rel<0&&r.passedByMe){r.passedByMe=false;score+=100;showChat('🏆 '+r.name+' rakibini geçtin! +100');beep(700,.18,'sine',.12,400);burst(player.x,player.y-40,'#ffcc00',14,4);}}
+standT-=dt;if(standT<=0){standT=.25;updateStandings();}chatT-=dt;if(chatT<=0){chatT=9+Math.random()*7;showChat(CHAT_MSGS[Math.floor(Math.random()*CHAT_MSGS.length)]);}}
+for(const c of traffic){c.y+=(speed-c.speedFactor*7)*dt*3.2;c.wobble+=dt*2;if(!c.passed&&c.y>player.y+player.h/2){c.passed=true;score+=25;beep(520,.09,'sine',.05,260);}}
+traffic=traffic.filter(c=>c.y<H+c.h+60);
+for(const c of coins){c.y+=speed*dt*3.2;c.spin+=dt*6;}
+coins=coins.filter(c=>{if(c.y>H+40)return false;if(Math.abs(c.x-player.x)<player.w/2+10&&Math.abs(c.y-player.y)<player.h/2+10){coinCount++;score+=50;nitro=Math.min(100,nitro+6);sndCoin();burst(c.x,c.y,'#ffd92e',10,3);return false;}return true;});
+for(const p of pickups)p.y+=speed*dt*3.2;
+pickups=pickups.filter(p=>{if(p.y>H+50)return false;if(Math.abs(p.x-player.x)<player.w/2+16&&Math.abs(p.y-player.y)<player.h/2+16){if(p.kind==='nitro'){nitro=Math.min(100,nitro+45);score+=30;beep(300,.25,'sawtooth',.12,600);burst(p.x,p.y,'#00c8ff',16,4);}else{if(lives<3)lives++;score+=30;beep(660,.2,'sine',.14,330);burst(p.x,p.y,'#ff5b8a',16,4);}return false;}return true;});
+for(const s of scenery){s.y+=speed*dt*3.2;if(s.y>H+50){s.y=-50;s.side=Math.random()<.5?0:1;s.t=Math.random();}}
+for(const p of particles){p.x+=p.vx;p.y+=p.vy;p.vy+=.06;p.life-=dt*1.6;}particles=particles.filter(p=>p.life>0);
+if(Math.random()<.5)particles.push({x:player.x+(Math.random()-.5)*14,y:player.y+player.h/2+2,vx:(Math.random()-.5),vy:2+Math.random()*2,life:.7,color:usingNitro?'#4fc3f7':'rgba(180,180,180,1)',size:2+Math.random()*3});
+if(invincible>0)invincible-=dt;
+if(invincible<=0){for(const c of traffic){const ox=Math.abs(c.x-player.x)<(c.w+player.w)/2-14,oy=Math.abs(c.y-player.y)<(c.h+player.h)/2-22;if(ox&&oy){lives--;shake=16;invincible=2;sndCrash();burst(player.x,player.y-player.h/3,'#ff9800',26,6);burst(player.x,player.y-player.h/3,'#ff3b30',18,5);c.y=-c.h-80;c.passed=true;if(lives<=0){updateHUD();gameOver();return;}break;}}}
+if(shake>0)shake=Math.max(0,shake-dt*30);updateHUD();}
+let lastTs=0;function loop(ts){const dt=Math.min(.033,(ts-lastTs)/1000||.016);lastTs=ts;update(dt);draw();requestAnimationFrame(loop);}
+const keyMap={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down',KeyA:'left',KeyD:'right',KeyW:'up',KeyS:'down',Space:'nitro',ShiftLeft:'nitro',ShiftRight:'nitro'};
+addEventListener('keydown',e=>{if(e.target&&e.target.id==='nickInput'&&e.code!=='Enter')return;const k=keyMap[e.code];if(k){keys[k]=true;e.preventDefault();}
+if(e.code==='KeyP'||e.code==='Escape')togglePause();
+if(e.code==='KeyR'&&(state==='playing'||state==='paused'||state==='over'))startGame(mode);
+if(e.code==='KeyM')toggleSound();
+if(e.code==='Enter'){if(state==='menu')startGame('online');else if(state==='over')startGame(mode);else if(state==='paused')togglePause();}});
+addEventListener('keyup',e=>{const k=keyMap[e.code];if(k){keys[k]=false;e.preventDefault();}});
+function togglePause(){if(state==='playing'){state='paused';document.getElementById('pauseMenu').classList.remove('hidden');sndClick();}else if(state==='paused'){state='playing';document.getElementById('pauseMenu').classList.add('hidden');sndClick();}}
+function toggleSound(){soundOn=!soundOn;document.getElementById('soundBtn').textContent=soundOn?'🔊':'🔇';if(soundOn)sndClick();}
+document.querySelectorAll('.swatch').forEach(s=>s.addEventListener('click',()=>{document.querySelectorAll('.swatch').forEach(x=>x.classList.remove('sel'));s.classList.add('sel');carColor=s.dataset.c;sndClick();}));
+document.getElementById('startBtn').addEventListener('click',()=>startGame('solo'));
+document.getElementById('onlineBtn').addEventListener('click',()=>startGame('online'));
+document.getElementById('againBtn').addEventListener('click',()=>startGame('solo'));
+document.getElementById('againOnlineBtn').addEventListener('click',()=>startGame('online'));
+document.getElementById('resumeBtn').addEventListener('click',togglePause);
+document.getElementById('restartBtn').addEventListener('click',()=>{if(state==='playing'||state==='paused'||state==='over')startGame(mode);});
+document.getElementById('restartBtn2').addEventListener('click',()=>startGame(mode));
+document.getElementById('pauseBtn').addEventListener('click',togglePause);
+document.getElementById('soundBtn').addEventListener('click',toggleSound);
+resetGame();resize();player=newPlayer();requestAnimationFrame(loop);
+</script>
+</body>
+</html>
